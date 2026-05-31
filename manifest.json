@@ -1,0 +1,18 @@
+{
+  "name": "The Velvet Lounge Pocket Bartender",
+  "short_name": "VelvetLounge",
+  "description": "Crea cocktail d'autore con gli ingredienti che hai in casa.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme-color": "#121212",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/918/918711.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

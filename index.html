@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Velvet Lounge - Pocket Bartender</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#121212">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0d0d0d;
+            --bg-card: #1a1a1a;
+            --accent: #d4af37; /* Oro */
+            --accent-hover: #f3e5ab;
+            --text-light: #f5f5f5;
+            --text-muted: #aaa;
+            --danger: #e63946;
+            --star-color: #ffc107;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Cinzel', serif;
+            color: var(--accent);
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        /* --- AGE GATE OVERLAY --- */
+        #age-gate {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #1a1a1a 0%, #050505 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .gate-container {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 15px;
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);
+            max-width: 450px;
+            width: 100%;
+        }
+
+        .gate-container h1 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+
+        .gate-container p {
+            margin-bottom: 25px;
+            color: var(--text-muted);
+        }
+
+        .gate-container input[type="date"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid var(--accent);
+            background: #222;
+            color: #fff;
+            border-radius: 5px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            font-weight: 600;
+            text-transform: uppercase;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            font-size: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+        }
+
+        .error-msg {
+            color: var(--danger);
+            margin-top: 15px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        /* --- MAIN APP UI --- */
+        header {
+            background: linear-gradient(to bottom, #161616, #0d0d0d);
+            padding: 25px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-top: 5px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px 100px 20px;
+        }
+
+        /* Management delle viste */
+        .view { display: none; }
+        .view.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Home Dashboard */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 40px;
+        }
+
+        .nav-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .nav-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: 0 10px 20px rgba(212, 175, 55, 0.1);
+        }
+
+        .nav-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+
+        .nav-card p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* Pulsante Indietro */
+        .back-btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        .back-btn:hover {
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        /* Griglia Elementi */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        /* Card senza immagini */
+        .card {
+            background: var(--bg-card);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #2a2a2a;
+            transition: all 0.2s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 120px;
+            position: relative;
+        }
+        .card:hover {
+            transform: scale(1.03);
+            border-color: var(--accent);
+        }
+
+        .card-body {
+            padding: 20px 15px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .card-icon {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--accent);
+        }
+
+        .card-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        /* Indicatore preferiti sulla card */
+        .card-fav-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: var(--star-color);
+            font-size: 1.2rem;
+            display: none;
+        }
+        .card.is-favorite .card-fav-indicator {
+            display: block;
+        }
+
+        /* Selettore ingredienti */
+        .selectable-card.selected {
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+            background: #221d0f;
+        }
+        .selectable-card::after {
+            content: '✓';
+            position: absolute;
+            top: 10px; right: 10px;
+            background: var(--accent);
+            color: #000;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .selectable-card.selected::after {
+            opacity: 1;
+        }
+
+        /* Sezione Risultati */
+        #matching-results {
+            margin-top: 40px;
+            border-top: 1px solid #333;
+            padding-top: 30px;
+        }
+
+        /* Preferiti Container in Home */
+        #favorites-section {
+            margin-top: 40px;
+            display: none;
+        }
+
+        /* Modale */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--accent);
+            max-width: 600px;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+        .close-modal {
+            position: absolute;
+            top: 15px; right: 20px;
+            font-size: 2rem;
+            color: #fff;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .modal-header-bar {
+            background: #252525;
+            padding: 25px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-right: 60px;
+        }
+        .modal-header-bar h2 {
+            text-align: left;
+        }
+        .fav-toggle-btn {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .fav-toggle-btn:hover {
+            border-color: var(--star-color);
+            color: var(--star-color);
+        }
+        .fav-toggle-btn.active {
+            background: rgba(255, 193, 7, 0.1);
+            border-color: var(--star-color);
+            color: var(--star-color);
+        }
+        .modal-body {
+            padding: 25px;
+        }
+        /* Badge Gradazione Alcolica */
+        .abv-badge {
+            display: inline-block;
+            background: rgba(212, 175, 55, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+        .modal-desc {
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            line-height: 1.6;
+            font-style: italic;
+        }
+        .modal-section-title {
+            color: var(--accent);
+            font-size: 1rem;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+        .modal-list {
+            margin-bottom: 20px;
+            padding-left: 20px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- AGE GATE -->
+    <div id="age-gate">
+        <div class="gate-container">
+            <h1>The Velvet Lounge</h1>
+            <p>Benvenuto. Per accedere al nostro menu digitale esclusivo, conferma di essere maggiorenne inserendo la tua data di nascita.</p>
+            <input type="date" id="birth-date" required>
+            <button class="btn" onclick="verifyAge()">Entra nel Club</button>
+            <div id="gate-error" class="error-msg">Spiacenti, l'accesso è riservato esclusivamente ai maggiori di 18 anni.</div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <header>
+        <h1>The Velvet Lounge</h1>
+        <div class="subtitle">Cocktail & Spirits Room</div>
+    </header>
+
+    <div class="container">
+        
+        <!-- HOME SCREEN VIEW -->
+        <div id="view-home" class="view active">
+            <h2>Cosa desideri stasera?</h2>
+            <div class="dashboard">
+                <div class="nav-card" onclick="switchView('ingredients')">
+                    <h3>Crea con ciò che hai</h3>
+                    <p>Seleziona gli alcolici e gli ingredienti disponibili a casa tua per scoprire quali cocktail puoi miscelare all'istante.</p>
+                </div>
+                <div class="nav-card" onclick="switchView('drinks')">
+                    <h3>Il Ricettario Completo</h3>
+                    <p>Sfoglia la nostra intera carta dei cocktail. Venti classici intramontabili completi di dosi e preparazioni.</p>
+                </div>
+                <div class="nav-card" onclick="switchView('spirits')">
+                    <h3>La Galleria degli Spirit</h3>
+                    <p>Esplora la nostra selezione di alcolici, scopri le loro caratteristiche distintive, gradazioni e origini.</p>
+                </div>
+            </div>
+
+            <!-- SEZIONE PREFERITI DIRETTAMENTE NELLA HOME -->
+            <div id="favorites-section">
+                <h2 style="margin-top: 50px; border-bottom: 1px solid #222; padding-bottom: 10px;">★ I tuoi Cocktail Preferiti ★</h2>
+                <div id="favorites-grid" class="items-grid"></div>
+            </div>
+        </div>
+
+        <!-- VIEW 1: INGREDIENT MATCHER -->
+        <div id="view-ingredients" class="view">
+            <button class="back-btn" onclick="switchView('home')">← Torna alla Home</button>
+            <h2>Cosa hai in Dispensa?</h2>
+            <p style="text-align:center; color: var(--text-muted); margin-bottom: 20px;">Tocca gli ingredienti che hai a disposizione per aggiornare la lista dei drink fattibili.</p>
+            <div id="ingredients-selector-grid" class="items-grid"></div>
+            
+            <div id="matching-results">
+                <h2>I Cocktail che puoi fare ora</h2>
+                <div id="matching-drinks-grid" class="items-grid"></div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: ALL DRINKS -->
+        <div id="view-drinks" class="view">
+            <button class="back-btn" onclick="switchView('home')">← Torna alla Home</button>
+            <h2>La Carta dei Cocktail</h2>
+            <div id="all-drinks-grid" class="items-grid"></div>
+        </div>
+
+        <!-- VIEW 3: ALL SPIRITS -->
+        <div id="view-spirits" class="view">
+            <button class="back-btn" onclick="switchView('home')">← Torna alla Home</button>
+            <h2>I Nostri Alcolici</h2>
+            <div id="all-spirits-grid" class="items-grid"></div>
+        </div>
+
+    </div>
+
+    <!-- MODAL DETAILS -->
+    <div id="details-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <div class="modal-header-bar">
+                <h2 id="modal-title">Nome</h2>
+                <button id="modal-fav-btn" class="fav-toggle-btn" onclick="toggleFavoriteCurrent()">
+                    <span class="star-icon">★</span> <span class="text-label">Aggiungi ai preferiti</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="modal-abv" class="abv-badge" style="display: none;"></div>
+                <p id="modal-desc" class="modal-desc">Descrizione</p>
+                <div id="modal-details-render"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOCAL DATABASE (DRINKS & INGREDIENTS) CON GRADAZIONI ALCOLICHE ---
+        const DB = {
+            ingredients: [
+                { id: "vodka", name: "Vodka", icon: "🍸", type: "alcohol", abv: "40% Vol", desc: "Distillato limpido originario dell'Europa dell'Est, pilastro della miscelazione moderna per la sua eccezionale neutralità." },
+                { id: "gin", name: "Gin", icon: "🫙", type: "alcohol", abv: "40% Vol", desc: "Spirito aromatico strutturato, ottenuto dalla distillazione di un rinfrescante infuso di bacche di ginepro e botaniche segrete." },
+                { id: "white_rum", name: "Rum Bianco", icon: "🥃", type: "alcohol", abv: "40% Vol", desc: "Distillato dalla canna da zucchero, leggero e cristallino, perfetto per infondere note tropicali e fresche ai drink estivi." },
+                { id: "dark_rum", name: "Rum Scuro", icon: "🪵", type: "alcohol", abv: "40% Vol", desc: "Invecchiato in botti di legno bruciato, offre un profilo ricco e profondo con sentori intensi di caramello, spezie e legno." },
+                { id: "tequila", name: "Tequila", icon: "🌵", type: "alcohol", abv: "38-40% Vol", desc: "Iconico distillato messicano ricavato dal cuore dell'Agave Blu, caratterizzato da note vegetali, terrose e piacevolmente pungenti." },
+                { id: "triple_sec", name: "Triple Sec", icon: "🍊", type: "alcohol", abv: "30-40% Vol", desc: "Liquore dolce e cristallino aromatizzato con scorze di arance amare e dolci, fondamentale per bilanciare l'acidità dei sour." },
+                { id: "bourbon", name: "Bourbon Whiskey", icon: "🇺🇸", type: "alcohol", abv: "45% Vol", desc: "Whiskey americano distillato prevalentemente dal mais, invecchiato in botti nuove di quercia che donano note di vaniglia e legno." },
+                { id: "campari", name: "Campari", icon: "🔴", type: "alcohol", abv: "25% Vol", desc: "Iconico amaro italiano dal colore rosso rubino vibrante, celebre in tutto il mondo per il suo inconfondibile bouquet aromatico e amaro." },
+                { id: "sweet_vermouth", name: "Vermouth Rosso", icon: "🍷", type: "alcohol", abv: "16% Vol", desc: "Vino liquoroso e fortificato piemontese, arricchito da decine di erbe e spezie, dal profilo avvolgente, dolce e speziato." },
+                { id: "dry_vermouth", name: "Vermouth Dry", icon: "🥂", type: "alcohol", abv: "15% Vol", desc: "Variante secca del classico vino fortificato, caratterizzato da note floreali ed erbacee, essenziale per i cocktail Dry." },
+                { id: "prosecco", name: "Prosecco", icon: "🍾", type: "alcohol", abv: "11% Vol", desc: "Vino spumante italiano fresco e fruttato, re indiscusso dell'aperitivo e base ideale per eccezionali drink frizzanti." },
+                // Non-alcohol helpers
+                { id: "lime_juice", name: "Succo di Lime", icon: "🍋", type: "mixer" },
+                { id: "lemon_juice", name: "Succo di Limone", icon: "🍋", type: "mixer" },
+                { id: "orange_juice", name: "Succo d'Arancia", icon: "🍊", type: "mixer" },
+                { id: "pineapple_juice", name: "Succo d'Ananas", icon: "🍍", type: "mixer" },
+                { id: "coconut_cream", name: "Crema di Cocco", icon: "🥥", type: "mixer" },
+                { id: "mint_leaves", name: "Foglie di Menta", icon: "🌿", type: "mixer" },
+                { id: "sugar_syrup", name: "Sciroppo di Zucchero", icon: "🧪", type: "mixer" },
+                { id: "soda_water", name: "Soda / Acqua Gassata", icon: "🫧", type: "mixer" },
+                { id: "tonic_water", name: "Acqua Tonica", icon: "🥤", type: "mixer" },
+                { id: "ginger_beer", name: "Ginger Beer", icon: "🫚", type: "mixer" },
+                { id: "cola", name: "Cola", icon: "🟤", type: "mixer" },
+                { id: "bitters", name: "Angostura Bitters", icon: "💧", type: "mixer" }
+            ],
+            drinks: [
+                { id: "mojito", name: "Mojito", icon: "🌿", abv: "~13% Vol", desc: "Il leggendario highball cubano rinfrescante, amato da Hemingway.", req: ["white_rum", "mint_leaves", "lime_juice", "sugar_syrup", "soda_water"], recipe: ["50ml Rum Bianco", "6-8 Foglie di Menta", "20ml Succo di Lime fresco", "15ml Sciroppo di Zucchero", "Top di Soda"], method: "Pestare delicatamente menta, succo e sciroppo direttamente nel bicchiere. Riempire di ghiaccio tritato, versare il rum e completare con la soda. Mescolare delicatamente." },
+                { id: "margarita", name: "Margarita", icon: "🍸", abv: "~26% Vol", desc: "L'eleganza messicana sapida e rinfrescante per eccellenza.", req: ["tequila", "triple_sec", "lime_juice"], recipe: ["50ml Tequila", "20ml Triple Sec", "15ml Succo di Lime fresco"], method: "Shakerare energicamente tutti gli ingredienti con ghiaccio e filtrare in una coppa precedentemente bordata di sale sul bordo." },
+                { id: "negroni", name: "Negroni", icon: "🥃", abv: "~24% Vol", desc: "Il capolavoro italiano dell'aperitivo, perfettamente bilanciato tra dolce e amaro.", req: ["gin", "campari", "sweet_vermouth"], recipe: ["30ml Gin", "30ml Campari", "30ml Vermouth Rosso"], method: "Versare gli ingredienti direttamente in un bicchiere basso con ghiaccio. Mescolare delicatamente e guarnire con una scorza d'arancia." },
+                { id: "daiquiri", name: "Daiquiri", icon: "🍸", abv: "~20% Vol", desc: "Essenziale, cristallino e perfettamente acido. Il re dei sour tropicali.", req: ["white_rum", "lime_juice", "sugar_syrup"], recipe: ["45ml Rum Bianco", "25ml Succo di Lime fresco", "15ml Sciroppo di Zucchero"], method: "Shakerare accuratamente gli ingredienti con tanto ghiaccio e filtrare in una coppa da cocktail ben fredda." },
+                { id: "old_fashioned", name: "Old Fashioned", icon: "🥃", abv: "~32% Vol", desc: "Il capostipite dei cocktail moderni, robusto e intramontabile.", req: ["bourbon", "sugar_syrup", "bitters"], recipe: ["45ml Bourbon Whiskey", "10ml Sciroppo di Zucchero", "2 Gocce di Angostura Bitters"], method: "In un bicchiere basso, mescolare lo sciroppo e i bitters con ghiaccio. Aggiungere il Bourbon a riprese continuando a mescolare. Scorza d'arancia." },
+                { id: "dry_martini", name: "Dry Martini", icon: "🍸", abv: "~36% Vol", desc: "Il cocktail dei sofisticati, secco, limpido e glaciale.", req: ["gin", "dry_vermouth"], recipe: ["60ml Gin", "10ml Vermouth Dry"], method: "Miscelare gli ingredienti in un mixing glass con tanto ghiaccio fino a raffreddarli al massimo. Filtrare in una coppa martini fredda. Guarnire con oliva." },
+                { id: "whiskey_sour", name: "Whiskey Sour", icon: "🍋", abv: "~16% Vol", desc: "L'avvolgente contrasto setoso tra il calore del whiskey e la freschezza del limone.", req: ["bourbon", "lemon_juice", "sugar_syrup"], recipe: ["45ml Bourbon Whiskey", "30ml Succo di Limone", "15ml Sciroppo di Zucchero"], method: "Shakerare energicamente tutti gli ingredienti con ghiaccio. Filtrare in un bicchiere con ghiaccio fresco." },
+                { id: "cuba_libre", name: "Cuba Libre", icon: "🇨🇺", abv: "~12% Vol", desc: "La storica bevanda della libertà che unisce i Caraibi all'America.", req: ["dark_rum", "lime_juice", "cola"], recipe: ["50ml Rum Scuro", "10ml Succo di Lime", "Top di Cola"], method: "Riempire un bicchiere alto di ghiaccio, spremere il lime fresco, versare il rum e completare riempiendo con la cola." },
+                { id: "gin_tonic", name: "Gin Tonic", icon: "🫧", abv: "~10% Vol", desc: "Il Re indiscusso dei pestati e dei long drink botanici.", req: ["gin", "tonic_water"], recipe: ["50ml Gin", "Top di Acqua Tonica"], method: "Riempire un calice o bicchiere alto con tanto ghiaccio compatto. Versare il gin, colmare con l'acqua tonica e miscelare una sola volta." },
+                { id: "vodka_tonic", name: "Vodka Tonic", icon: "🧊", abv: "~10% Vol", desc: "Pulito, cristallino, minimale ed estremamente rinfrescante.", req: ["vodka", "tonic_water"], recipe: ["50ml Vodka", "Top di Acqua Tonica"], method: "Costruire direttamente sul ghiaccio in un bicchiere alto. Versare la vodka, colmare con la tonica e guarnire con uno spicchio di limone." },
+                { id: "moscow_mule", name: "Moscow Mule", icon: "🫚", abv: "~11% Vol", desc: "La freschezza pungente dello zenzero unita alla neutralità della vodka.", req: ["vodka", "lime_juice", "ginger_beer"], recipe: ["45ml Vodka", "15ml Succo di Lime", "Top di Ginger Beer"], method: "Unire vodka e succo di lime in una tazza di rame (o bicchiere alto) piena di ghiaccio. Riempire con la ginger beer e mescolare." },
+                { id: "americano", name: "Americano", icon: "🇮🇹", abv: "~15% Vol", desc: "Il precursore leggero e frizzante del Negroni, tutto italiano.", req: ["campari", "sweet_vermouth", "soda_water"], recipe: ["30ml Campari", "30ml Vermouth Rosso", "Top di Soda"], method: "Versare l'amaro e il vermouth in un bicchiere con ghiaccio. Completare con uno spruzzo di soda e una fetta d'arancia." },
+                { id: "manhattan", name: "Manhattan", icon: "🍒", abv: "~30% Vol", desc: "Intenso, profondo e sofisticato, nato nel cuore di New York.", req: ["bourbon", "sweet_vermouth", "bitters"], recipe: ["50ml Bourbon", "20ml Vermouth Rosso", "1 Goccia di Angostura"], method: "Miscelare nel mixing glass con ghiaccio e filtrare in una coppa da cocktail ben fredda. Guarnire con la classica ciliegina al maraschino." },
+                { id: "campari_spritz", name: "Campari Spritz", icon: "🍊", abv: "~9% Vol", desc: "L'aperitivo frizzante dal carattere amaro e vivace.", req: ["prosecco", "campari", "soda_water"], recipe: ["90ml Prosecco", "60ml Campari", "Splash di Soda"], method: "In un calice capiente colmo di ghiaccio versare in ordine: prosecco, campari e infine la soda. Mescolare leggermente." },
+                { id: "tom_collins", name: "Tom Collins", icon: "🥤", abv: "~12% Vol", desc: "Praticamente una limonata al gin, rinfrescante e frizzante.", req: ["gin", "lemon_juice", "sugar_syrup", "soda_water"], recipe: ["45ml Gin", "30ml Succo di Limone", "15ml Sciroppo di Zucchero", "Top di Soda"], method: "Shakerare gin, succo e sciroppo con ghiaccio. Filtrare in un bicchiere alto con ghiaccio nuovo e colmare con la soda." },
+                { id: "pina_colada", name: "Piña Colada", icon: "🥥", abv: "~13% Vol", desc: "Un sorso di puro paradiso tropicale cremoso dei Caraibi.", req: ["white_rum", "pineapple_juice", "coconut_cream"], recipe: ["50ml Rum Bianco", "50ml Succo d'Ananas", "30ml Crema di Cocco"], method: "Frullare tutti gli ingredienti con ghiaccio tritato fino ad ottenere una consistenza omogenea e vellutata. Servire in un bicchiere capiente." },
+                { id: "screwdriver", name: "Screwdriver", icon: "🍊", abv: "~12% Vol", desc: "La semplicità assoluta della miscelazione in due soli ingredienti storici.", req: ["vodka", "orange_juice"], recipe: ["50ml Vodka", "Top di Succo d'Arancia"], method: "Versare la vodka in un bicchiere alto colmo di ghiaccio, riempire con il succo d'arancia ben freddo e mescolare." },
+                { id: "gimlet", name: "Gimlet", icon: "🧪", abv: "~25% Vol", desc: "Un classico pulito e tagliente nato nella marina militare britannica.", req: ["gin", "lime_juice", "sugar_syrup"], recipe: ["50ml Gin", "25ml Succo di Lime", "15ml Sciroppo di Zucchero"], method: "Shakerare vigorosamente tutti gli ingredienti con ghiaccio abbondante e filtrare in una coppa fredda." },
+                { id: "tequila_sunrise", name: "Tequila Sunrise", icon: "🌅", abv: "~11% Vol", desc: "Il cocktail visivo per eccellenza, dai caldi colori dell'alba.", req: ["tequila", "orange_juice", "sugar_syrup"], recipe: ["45ml Tequila", "90ml Succo d'Arancia", "15ml Sciroppo di Zucchero (ideale Granatina)"], method: "Versare tequila e succo d'arancia nel bicchiere con ghiaccio. Versare alla fine lo sciroppo sul fondo senza mescolare per creare l'effetto sfumato." },
+                { id: "dark_stormy", name: "Dark 'n' Stormy", icon: "⛈️", abv: "~12% Vol", desc: "Tempestoso e speziato, il drink ufficiale dei velisti delle Bermuda.", req: ["dark_rum", "lime_juice", "ginger_beer"], recipe: ["60ml Rum Scuro", "15ml Succo di Lime", "Top di Ginger Beer"], method: "In un bicchiere con ghiaccio unire prima la ginger beer e il lime. Stratificare delicatamente in cima il rum scuro per creare l'effetto nuvola nera." }
+            ]
+        };
+
+        let myIngredients = [];
+        let favorites = JSON.parse(localStorage.getItem('velvet_favorites')) || [];
+        let currentModalDrinkId = null;
+
+        // --- AVVIO APP ---
+        window.addEventListener('DOMContentLoaded', () => {
+            if(sessionStorage.getItem('isAdult') === 'true') {
+                document.getElementById('age-gate').style.display = 'none';
+            }
+            initApp();
+        });
+
+        // --- AGE GATE VERIFICATION ---
+        function verifyAge() {
+            const dateInput = document.getElementById('birth-date').value;
+            const errorElement = document.getElementById('gate-error');
+            
+            if(!dateInput) {
+                errorElement.innerText = "Inserisci una data valida.";
+                errorElement.style.display = "block";
+                return;
+            }
+
+            const dob = new Date(dateInput);
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const monthDiff = today.getMonth() - dob.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+                age--;
+            }
+
+            if (age >= 18) {
+                sessionStorage.setItem('isAdult', 'true');
+                document.getElementById('age-gate').style.animation = "fadeIn 0.4s ease reverse forwards";
+                setTimeout(() => {
+                    document.getElementById('age-gate').style.display = 'none';
+                }, 400);
+            } else {
+                errorElement.innerText = "Spiacenti, l'accesso è riservato esclusivamente ai maggiori di 18 anni.";
+                errorElement.style.display = "block";
+            }
+        }
+
+        // --- NAVIGATION ---
+        function switchView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${viewId}`).classList.add('active');
+            if(viewId === 'home') {
+                renderFavoritesDashboard();
+            }
+            window.scrollTo(0, 0);
+        }
+
+        // --- INIT DATA RENDERING ---
+        function initApp() {
+            renderIngredientSelector();
+            renderAllDrinks();
+            renderAllSpirits();
+            renderFavoritesDashboard();
+            checkMatchingDrinks();
+        }
+
+        // COSTRUZIONE CARD COMUNE (Senza Immagini)
+        function createCardHtml(title, iconText, isFav = false) {
+            return `
+                <div class="card-fav-indicator">★</div>
+                <div class="card-body">
+                    <div class="card-icon">${iconText}</div>
+                    <div class="card-title">${title}</div>
+                </div>
+            `;
+        }
+
+        // SEZIONE 1: Selettore Ingredienti
+        function renderIngredientSelector() {
+            const grid = document.getElementById('ingredients-selector-grid');
+            grid.innerHTML = '';
+            
+            DB.ingredients.forEach(ing => {
+                const card = document.createElement('div');
+                card.className = 'card selectable-card';
+                card.dataset.id = ing.id;
+                card.innerHTML = createCardHtml(ing.name, ing.icon);
+                card.addEventListener('click', () => toggleIngredient(ing.id, card));
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleIngredient(id, cardElement) {
+            if(myIngredients.includes(id)) {
+                myIngredients = myIngredients.filter(item => item !== id);
+                cardElement.classList.remove('selected');
+            } else {
+                myIngredients.push(id);
+                cardElement.classList.add('selected');
+            }
+            checkMatchingDrinks();
+        }
+
+        function checkMatchingDrinks() {
+            const resultsGrid = document.getElementById('matching-drinks-grid');
+            resultsGrid.innerHTML = '';
+
+            const matches = DB.drinks.filter(drink => {
+                return drink.req.every(reqIng => myIngredients.includes(reqIng));
+            });
+
+            if(matches.length === 0) {
+                resultsGrid.style.display = 'block';
+                resultsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color: var(--text-muted); font-style: italic; padding: 20px;">Nessun cocktail abbinato. Seleziona più ingredienti in alto.</p>`;
+            } else {
+                resultsGrid.style.display = 'grid';
+                matches.forEach(drink => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    if(favorites.includes(drink.id)) card.classList.add('is-favorite');
+                    card.innerHTML = createCardHtml(drink.name, drink.icon);
+                    card.addEventListener('click', () => openDrinkModal(drink));
+                    resultsGrid.appendChild(card);
+                });
+            }
+        }
+
+        // SEZIONE 2: Tutti i Drink
+        function renderAllDrinks() {
+            const grid = document.getElementById('all-drinks-grid');
+            grid.innerHTML = '';
+            
+            DB.drinks.forEach(drink => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                if(favorites.includes(drink.id)) card.classList.add('is-favorite');
+                card.innerHTML = createCardHtml(drink.name, drink.icon);
+                card.addEventListener('click', () => openDrinkModal(drink));
+                grid.appendChild(card);
+            });
+        }
+
+        // SEZIONE 3: Tutti gli Alcolici
+        function renderAllSpirits() {
+            const grid = document.getElementById('all-spirits-grid');
+            grid.innerHTML = '';
+            
+            const spirits = DB.ingredients.filter(i => i.type === 'alcohol');
+
+            spirits.forEach(spirit => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = createCardHtml(spirit.name, spirit.icon);
+                card.addEventListener('click', () => openSpiritModal(spirit));
+                grid.appendChild(card);
+            });
+        }
+
+        // RENDERING SEZIONE PREFERITI IN HOME
+        function renderFavoritesDashboard() {
+            const section = document.getElementById('favorites-section');
+            const grid = document.getElementById('favorites-grid');
+            grid.innerHTML = '';
+
+            if(favorites.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+            
+            DB.drinks.forEach(drink => {
+                if(favorites.includes(drink.id)) {
+                    const card = document.createElement('div');
+                    card.className = 'card is-favorite';
+                    card.innerHTML = createCardHtml(drink.name, drink.icon);
+                    card.addEventListener('click', () => openDrinkModal(drink));
+                    grid.appendChild(card);
+                }
+            });
+        }
+
+        // --- MODAL ACTIONS ---
+        function openDrinkModal(drink) {
+            currentModalDrinkId = drink.id;
+            const modal = document.getElementById('details-modal');
+            const favBtn = document.getElementById('modal-fav-btn');
+            const abvBadge = document.getElementById('modal-abv');
+            
+            favBtn.style.display = 'inline-flex'; 
+            document.getElementById('modal-title').innerText = drink.name;
+            document.getElementById('modal-desc').innerText = drink.desc;
+
+            // Mostra Gradazione Cocktail
+            if(drink.abv) {
+                abvBadge.style.display = 'inline-block';
+                abvBadge.innerText = "Gradazione Media: " + drink.abv;
+            } else {
+                abvBadge.style.display = 'none';
+            }
+
+            // Aggiorna aspetto bottone preferito
+            if(favorites.includes(drink.id)) {
+                favBtn.classList.add('active');
+                favBtn.querySelector('.text-label').innerText = "Rimuovi dai preferiti";
+            } else {
+                favBtn.classList.remove('active');
+                favBtn.querySelector('.text-label').innerText = "Aggiungi ai preferiti";
+            }
+
+            let ingredientsListHtml = drink.recipe.map(item => `<li>${item}</li>`).join('');
+
+            document.getElementById('modal-details-render').innerHTML = `
+                <div class="modal-section-title">Ingredienti e Dosaggi</div>
+                <ul class="modal-list">${ingredientsListHtml}</ul>
+                <div class="modal-section-title">Preparazione</div>
+                <p style="line-height: 1.6; font-size: 0.95rem;">${drink.method}</p>
+            `;
+            modal.classList.add('active');
+        }
+
+        function openSpiritModal(spirit) {
+            currentModalDrinkId = null;
+            const modal = document.getElementById('details-modal');
+            const abvBadge = document.getElementById('modal-abv');
+            
+            document.getElementById('modal-fav-btn').style.display = 'none'; // Nascondi per gli ingredienti
+            
+            document.getElementById('modal-title').innerText = spirit.name;
+            document.getElementById('modal-desc').innerText = spirit.desc;
+
+            // Mostra Gradazione Alcolico
+            if(spirit.abv) {
+                abvBadge.style.display = 'inline-block';
+                abvBadge.innerText = "Gradazione: " + spirit.abv;
+            } else {
+                abvBadge.style.display = 'none';
+            }
+            
+            document.getElementById('modal-details-render').innerHTML = `
+                <div class="modal-section-title">Caratteristiche dello Spirit</div>
+                <p style="line-height: 1.6; font-size: 0.95rem;">Questo ingrediente d'eccellenza fa parte della collezione permanente del nostro club. Selezionalo nella prima sezione per attivarlo nella dispensa e scoprire le combinazioni di miscelazione disponibili.</p>
+            `;
+            modal.classList.add('active');
+        }
+
+        // GESTIONE DEI PREFERITI (TOGGLE)
+        function toggleFavoriteCurrent() {
+            if(!currentModalDrinkId) return;
+
+            const favBtn = document.getElementById('modal-fav-btn');
+
+            if(favorites.includes(currentModalDrinkId)) {
+                // Rimuovi
+                favorites = favorites.filter(id => id !== currentModalDrinkId);
+                favBtn.classList.remove('active');
+                favBtn.querySelector('.text-label').innerText = "Aggiungi ai preferiti";
+            } else {
+                // Aggiungi
+                favorites.push(currentModalDrinkId);
+                favBtn.classList.add('active');
+                favBtn.querySelector('.text-label').innerText = "Rimuovi dai preferiti";
+            }
+
+            // Salva nel database del browser
+            localStorage.setItem('velvet_favorites', JSON.stringify(favorites));
+            
+            // Aggiorna istantaneamente le griglie in background
+            renderAllDrinks();
+            checkMatchingDrinks();
+            renderFavoritesDashboard();
+        }
+
+        function closeModal() {
+            document.getElementById('details-modal').classList.remove('active');
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('details-modal');
+            if (event.target == modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('PWA Service Worker attivo.'))
+                    .catch(err => console.log('Errore Service Worker:', err));
+            });
+        }
+    </script>
+</body>
+</html>
